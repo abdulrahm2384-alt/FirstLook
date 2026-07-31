@@ -5111,7 +5111,7 @@ export default function App() {
           if (snappedSimToSet < firstCandleTime) {
             snappedSimToSet = firstCandleTime;
           } else if (snappedSimToSet > lastCandleTime) {
-            snappedSimToSet = lastCandleTime;
+            // Keep original target playhead time to prevent resetting simulation progress when switching timeframes
           } else {
             // For a new session or forced snap, snap to the nearest candle boundary to prevent playhead jumping on higher timeframes
             if (finalForceSnap || lastLoadedSessionKeyRef.current !== currentSessionKey) {
@@ -5282,7 +5282,7 @@ export default function App() {
                 if (snappedSimToSet < firstCandleTime) {
                   snappedSimToSet = firstCandleTime;
                 } else if (snappedSimToSet > lastCandleTime) {
-                  snappedSimToSet = lastCandleTime;
+                  // Keep original target playhead time to prevent resetting simulation progress when switching timeframes
                 } else {
                   // For a new session or forced snap, snap to the nearest candle boundary to prevent playhead jumping on higher timeframes
                   if (finalForceSnap || lastLoadedSessionKeyRef.current !== currentSessionKey) {
@@ -5369,7 +5369,7 @@ export default function App() {
                   if (targetTime < firstCandleTime) {
                     snappedTimeToSet = firstCandleTime;
                   } else if (targetTime > lastCandleTime) {
-                    snappedTimeToSet = lastCandleTime;
+                    // Keep original target playhead time to prevent resetting simulation progress when switching timeframes
                   } else {
                     // For a new session or forced snap, snap to the nearest candle boundary to prevent playhead jumping on higher timeframes
                     if (finalForceSnap || lastLoadedSessionKeyRef.current !== currentSessionKey) {
