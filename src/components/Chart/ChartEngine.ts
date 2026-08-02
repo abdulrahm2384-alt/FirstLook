@@ -163,6 +163,7 @@ export class ChartEngine {
   private lastTimePartsTz: string = '';
   private levelsIndicatorCache: Map<string, { dataLength: number; timezone: string; lastTime: number; paramsHash: string; result: any }> = new Map();
   private indicatorCache: Map<string, { dataLength: number; lastTime: number; paramsHash: string; result: any }> = new Map();
+  private vlinesCache: Map<string, { dataLength: number; lastTime: number; result: any[] }> = new Map();
   private cachedAimerFormatter: Intl.DateTimeFormat | null = null;
   private cachedAimerTz: string = '';
 
@@ -539,6 +540,7 @@ export class ChartEngine {
     this.timePartsCache.clear();
     this.levelsIndicatorCache.clear();
     this.indicatorCache.clear();
+    this.vlinesCache.clear();
     this.pointers.clear();
     if (this.longPressTimer) {
       clearTimeout(this.longPressTimer);
@@ -2729,7 +2731,7 @@ export class ChartEngine {
 
   private resolveTimeParts(timestamp: number): { year: number, month: number, date: number, day: number, hour: number, minute: number } {
     const tz = this.theme?.timezone || 'UTC';
-    if (this.lastTimePartsTz !== tz) {
+    if (this.lastTimePartsTz !== tz || this.timePartsCache.size > 3000) {
       this.timePartsCache.clear();
       this.lastTimePartsTz = tz;
     }
@@ -2959,6 +2961,16 @@ export class ChartEngine {
     const candles = this.data;
     if (candles.length === 0) return [];
 
+    const tz = this.theme?.timezone || 'UTC';
+    const dataLength = candles.length;
+    const lastTime = dataLength > 0 ? candles[dataLength - 1].time : 0;
+    const cacheKey = `${days}_${timeStr}_${extensionPips}_${color}_${width}_${style}_${tz}`;
+
+    const cachedVLine = this.vlinesCache.get(cacheKey);
+    if (cachedVLine && cachedVLine.dataLength === dataLength && cachedVLine.lastTime === lastTime) {
+      return cachedVLine.result;
+    }
+
     // Parse target HH:MM time
     const timeParts = timeStr.split(':').map(Number);
     const targetHour = isNaN(timeParts[0]) ? 9 : timeParts[0];
@@ -3054,6 +3066,11 @@ export class ChartEngine {
         style
       });
     }
+
+    if (this.vlinesCache.size > 100) {
+      this.vlinesCache.clear();
+    }
+    this.vlinesCache.set(cacheKey, { dataLength, lastTime, result: linesToDraw });
 
     return linesToDraw;
   }
@@ -6070,6 +6087,9 @@ export class ChartEngine {
                     minute: d.getUTCMinutes()
                 };
             }
+        }
+        if (this.partsCache.size > 3000) {
+            this.partsCache.clear();
         }
         this.partsCache.set(timestamp, result);
         return result;

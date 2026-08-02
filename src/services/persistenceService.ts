@@ -361,11 +361,19 @@ export const persistenceService = {
       const data = await response.json();
       const raw = data.drawings || [];
       
-      try {
-        localStorage.setItem(`drawings_${userId}`, JSON.stringify(raw));
-      } catch (e) {}
+      if (raw && raw.length > 0) {
+        try {
+          localStorage.setItem(`drawings_${userId}`, JSON.stringify(raw));
+        } catch (e) {}
+        return raw.map(decompressDrawing);
+      }
 
-      return raw.map(decompressDrawing);
+      if ((!raw || raw.length === 0) && localBackup && localBackup.length > 0) {
+        this.saveDrawings(userId, localBackup.map(decompressDrawing)).catch(() => {});
+        return localBackup.map(decompressDrawing);
+      }
+
+      return (raw || []).map(decompressDrawing);
     } catch (err) {
       console.warn('[PersistenceService] getDrawings (falling back to local storage):', err);
       return localBackup.map(decompressDrawing);
@@ -468,11 +476,19 @@ export const persistenceService = {
       const data = await response.json();
       const serverItems = data.items || [];
 
-      try {
-        localStorage.setItem(`watchlist_${userId}`, JSON.stringify(serverItems));
-      } catch (e) {}
+      if (serverItems && serverItems.length > 0) {
+        try {
+          localStorage.setItem(`watchlist_${userId}`, JSON.stringify(serverItems));
+        } catch (e) {}
+        return serverItems;
+      }
 
-      return serverItems;
+      if ((!serverItems || serverItems.length === 0) && localBackup && localBackup.length > 0) {
+        this.saveWatchlist(userId, localBackup).catch(() => {});
+        return localBackup;
+      }
+
+      return serverItems || [];
     } catch (err) {
       console.warn('[PersistenceService] getWatchlist (falling back to local storage):', err);
       return localBackup;
@@ -521,10 +537,20 @@ export const persistenceService = {
       }
       const data = await response.json();
       const serverSessions = data.sessions || {};
+      const serverHasKeys = Object.keys(serverSessions).length > 0;
+      const localHasKeys = Object.keys(localBackup).length > 0;
 
-      try {
-        localStorage.setItem(`backtest_sessions_${userId}`, JSON.stringify(serverSessions));
-      } catch (e) {}
+      if (serverHasKeys) {
+        try {
+          localStorage.setItem(`backtest_sessions_${userId}`, JSON.stringify(serverSessions));
+        } catch (e) {}
+        return serverSessions;
+      }
+
+      if (!serverHasKeys && localHasKeys) {
+        this.saveBacktestSessions(userId, localBackup).catch(() => {});
+        return localBackup;
+      }
 
       return serverSessions;
     } catch (err: any) {
